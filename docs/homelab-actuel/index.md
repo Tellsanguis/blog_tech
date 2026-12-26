@@ -11,6 +11,8 @@ Jusqu'en décembre 2026, presque tous mes services tournaient dans une seule VM,
 
 ## Vue d'ensemble
 
+![Schéma : Internet arrive par Pangolin, passe par deux pare-feu OPNsense, puis atteint des VMs séparées ; les trois nœuds Proxmox sont sauvegardés sur un serveur séparé, puis hors site](/img/diagrams/homelab-2026.svg)
+
 | Besoin | Solution |
 |---|---|
 | Virtualisation | 3 nœuds Proxmox VE en haute disponibilité |

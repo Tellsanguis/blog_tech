@@ -11,6 +11,8 @@ Until December 2026, almost all my services ran in a single VM, on a flat networ
 
 ## Overview
 
+![Diagram: Internet traffic arrives through Pangolin, goes through two OPNsense firewalls, then reaches separate VMs; the three Proxmox nodes are backed up to a separate server, then offsite](/img/diagrams/homelab-2026-en.svg)
+
 | Need | Solution |
 |---|---|
 | Virtualization | 3 Proxmox VE nodes in high availability |
