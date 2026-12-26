@@ -14,6 +14,10 @@ Comment j'ai mis en place un système de monitoring externe avec Zabbix pour êt
 
 <!--truncate-->
 
+:::info[Depuis, décembre 2026]
+Depuis cet article, j'utilise VictoriaMetrics, VictoriaLogs et Grafana à la place de Zabbix et Beszel. Le principe de l'article reste le même : un serveur hors de la maison me prévient si tout le reste est coupé. Voir [Mon homelab en 2026](/docs/homelab-actuel).
+:::
+
 ## Le paradoxe du monitoring : surveiller ce qui vous surveille
 
 Quand on construit un homelab, on installe rapidement un système de monitoring. C'est essentiel : ça permet de garder un œil sur l'utilisation CPU, la RAM, l'espace disque, et d'être alerté avant qu'un service ne plante.

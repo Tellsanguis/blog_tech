@@ -25,12 +25,12 @@ J'ai séparé le rôle en deux hôtes :
 - **Un hôte "edge"**, qui fait tourner le reverse proxy (Traefik) et reçoit tout le trafic entrant en 80/443.
 - **Un hôte "backend"**, qui fait tourner les containers applicatifs en Docker rootless, et qui n'écoute jamais directement sur le réseau pour l'API Docker.
 
-Le lien entre les deux, c'est un tunnel SSH que je monte via un compte de service dédié, qui redirige un port local de l'edge (`127.0.0.1:2375`) vers le socket Docker distant.
+Le lien entre les deux, c'est un tunnel SSH que je monte via un compte de service dédié, qui redirige un port local de l'edge (`127.0.0.1:2375`) vers le socket-proxy de l'hôte distant, seul à toucher au socket Docker.
 
 ```bash
 # Côté edge, monté par le compte de service traefikd
 autossh -M 0 -N \
-  -L 127.0.0.1:2375:/var/run/docker.sock \
+  -L 127.0.0.1:2375:127.0.0.1:2375 \
   -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
   proxy@docker01.exemple.internal
 ```
@@ -58,8 +58,10 @@ services:
       SERVICES: 0
       TASKS: 0
       POST: 0        # aucune écriture, lecture seule
+    ports:
+      - "127.0.0.1:2375:2375"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${XDG_RUNTIME_DIR}/docker.sock:/var/run/docker.sock:ro   # Docker rootless
     networks:
       - socket-proxy
 ```
@@ -82,10 +84,10 @@ J'ai limité le compte qui monte le tunnel SSH à un accès `authorized_keys` re
 
 ```text
 # authorized_keys du compte proxy sur docker01
-restrict,permitopen="127.0.0.1:2375" ssh-ed25519 AAAA... traefikd@traefik01
+restrict,port-forwarding,permitopen="127.0.0.1:2375",command="/bin/false" ssh-ed25519 AAAA... traefikd@traefik01
 ```
 
-`restrict` désactive tout (exécution de commande, agent forwarding, allocation de PTY, redirection X11) et `permitopen` limite le seul forward autorisé au socket Docker, rien d'autre. Il ne peut ni exécuter de commande à distance, ni ouvrir un shell, ni forwarder vers un autre port. C'est le même principe que le socket-proxy, appliqué au niveau SSH plutôt qu'au niveau HTTP : deux couches indépendantes qui filtrent la même relation edge → backend, chacune à son niveau.
+`restrict` coupe les redirections, l'agent, le terminal et X11 ; `port-forwarding` rouvre les tunnels, et `permitopen` les limite au port du socket-proxy. `command="/bin/false"` est indispensable : `restrict` seul n'empêche pas d'exécuter une commande à distance. Avec ces quatre options, le compte ne peut ni lancer de commande, ni ouvrir un shell, ni joindre un autre port. C'est le même principe que le socket-proxy, appliqué au niveau SSH plutôt qu'au niveau HTTP : deux couches indépendantes qui filtrent la même relation edge → backend, chacune à son niveau.
 
 :::tip[Ne pas confondre deux comptes qui se ressemblent]
 Sur l'hôte edge cohabitent deux comptes distincts : `traefikd` (le compte de service, UID dédié, qui gère à la fois le tunnel SSH et les Quadlets Traefik) et un compte local `traefik` préexistant (UID 1000) sans aucun rapport avec le service. Les confondre en debug fait perdre un temps précieux à chercher un problème de permissions du mauvais côté.

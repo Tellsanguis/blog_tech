@@ -6,7 +6,7 @@ Systems and network administrator specialized in **cross-platform automation** (
 
 ## Current Role: Systems and Network Administrator
 
-Since April 2026, I've been working on the information system of an industrial SME (Imprimerie Corlet, Condé-en-Normandie), within a 6-person IT team:
+Since April 2026, I've been working on the information system of an industrial SME:
 
 - **Security audit** and complete IS mapping, with risk prioritization adapted to the constraints of continuous production.
 - **Immediate hardening without production downtime**: Active Directory hardening (disabling NTLMv1, Protected Users), Wi-Fi isolation, software updates.
@@ -14,8 +14,6 @@ Since April 2026, I've been working on the information system of an industrial S
 - **Target architecture design**: VLAN segmentation, internal PKI, high-availability DNS, Git forge, centralized secrets management, secure remote access.
 - **GitOps platform** of about ten services (rootless containers, pull-based Ansible deployment triggered by signed tags): documentation becomes a mandatory step before any production rollout. Automated VM patch management: snapshots, updates, rollback, healthchecks.
 - **Lab-validated bastion**: ephemeral SSH certificates backed by Entra ID, session recording, restricted remote access.
-
-Some aspects of this experience are documented in the [recent blog posts](/blog).
 
 ## The Beginnings
 
@@ -72,12 +70,12 @@ Details of each project are available in the [OpenClassrooms Projects](/docs/pro
 
 The homelab remains my continuous R&D playground, alongside work:
 
-- **Proxmox HA** cluster with 3 nodes, 40+ containerized services via Docker Compose. High availability proven in a real outage: automatic failover in under a minute, zero interruption.
-- **100% automated** deployment via **Ansible**, public playbooks on [forgejo.tellserv.fr](https://forgejo.tellserv.fr/Tellsanguis/Homelab).
-- **OPNsense** network segmented VLAN/VXLAN, **zero trust** principles, Traefik reverse proxy (automatic TLS).
-- HA storage with **Linstor DRBD** + replicated **ZFS**, offsite Zabbix monitoring.
+- 3-node high-availability **Proxmox** cluster, **LINSTOR DRBD** storage and **ZFS** replication.
+- Network segmented into VLANs by two redundant **OPNsense** firewalls, least privilege principle.
+- Infrastructure described in Git: **OpenTofu**, **Ansible**, rootless **Docker** and **Podman** containers, deployment of signed commits.
+- Secrets in **OpenBao**, monitoring with **VictoriaMetrics** and **Grafana**, encrypted offsite backups with a tested restore.
 
-Currently learning: **Kubernetes** (K3s/Talos) and **OpenTofu**, targeting a future three-machine Proxmox cluster (two production machines and a witness for quorum). The old architecture remains deployed in parallel to ensure a smooth migration.
+I chose to consolidate these foundations (networking, Linux, cryptography, security) before tackling **Kubernetes**. Details are in [My Homelab in 2026](/docs/homelab-actuel).
 
 ## Why This Blog
 

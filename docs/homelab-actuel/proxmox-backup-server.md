@@ -14,6 +14,10 @@ Proxmox Backup Server (PBS) est la solution de sauvegarde dédiée pour les envi
 
 Cette architecture garantit la disponibilité des sauvegardes même en cas de sinistre majeur affectant le homelab.
 
+:::info[Depuis, décembre 2026]
+Le principe n'a pas changé, mais la copie hors site se fait maintenant chaque nuit, et une alerte contrôle l'âge réel des copies. Une VM a été restaurée depuis cette copie.
+:::
+
 ## Architecture globale
 
 ### Principe de fonctionnement
@@ -120,7 +124,11 @@ Proxmox VE peut maintenant sauvegarder directement vers le PBS local.
 **Importance critique** : Le chiffrement côté client garantit que :
 - Les données sont chiffrées **avant** de quitter l'hyperviseur
 - Le PBS local et distant ne peuvent pas déchiffrer les données sans la clé
-- La clé de chiffrement reste uniquement sur Proxmox VE
+- La clé de chiffrement n'est jamais envoyée aux serveurs de sauvegarde
+
+:::danger[Gardez une copie de la clé hors du cluster]
+Sans cette clé, les sauvegardes sont illisibles. Si elle n'existe que sur Proxmox VE et que le cluster disparaît, la copie hors site ne sert plus à rien. Conservez-la dans un gestionnaire de mots de passe hébergé ailleurs ou sur un support hors ligne, et essayez une restauration avec cette copie.
+:::
 
 Cette configuration est requise par la politique de sécurité du Sync Job distant (`Encrypted Only`).
 
@@ -609,28 +617,6 @@ Le premier sync prendra du temps (transfert complet), mais grâce à la **dédup
 
 Le log indique une synchronisation réussie.
 
-### Supervision Zabbix
-
-![Configuration Zabbix](/img/homelab-actuel/pbs-instances/vps_12_configuration_zabbix.png)
-
-Pour surveiller le PBS distant, un agent Zabbix est configuré en mode actif.
-
-**Configuration de l'agent** (`/etc/zabbix/zabbix_agent2.conf`) :
-```ini
-Hostname=PBS-remote
-ServerActive=141.253.114.252:10051
-ListenIP=127.0.0.1
-# Server= est commenté (désactivé)
-```
-
-**Configuration dans Zabbix** :
-- **Host name** : `PBS-remote`
-- **Template** : `Linux by Zabbix agent active`
-- **IP** : `127.0.0.1`
-- **Port** : `10050`
-
-L'agent contacte le serveur Zabbix via le tunnel WireGuard et remonte les métriques système (CPU, RAM, disque, etc.).
-
 ## Flux de sauvegarde complet
 
 ### Timeline hebdomadaire
@@ -652,7 +638,7 @@ L'agent contacte le serveur Zabbix via le tunnel WireGuard et remonte les métri
 
 ### Chaîne de sécurité
 
-1. **Chiffrement à la source** : La clé de chiffrement ne quitte jamais Proxmox VE
+1. **Chiffrement à la source** : La clé de chiffrement n'est jamais envoyée aux serveurs de sauvegarde
 2. **Transit sécurisé** : WireGuard chiffre le tunnel entre PBS local et distant
 3. **Lecture seule depuis le VPS** : Le VPS peut uniquement lire les sauvegardes, jamais les modifier à la source
 4. **Principe du moindre privilège** : Seul le port 8007 du PBS local est accessible depuis le VPS

@@ -14,6 +14,10 @@ How I set up an external monitoring system with Zabbix to be alerted even if my 
 
 <!--truncate-->
 
+:::info[Update, December 2026]
+Since this article, I use VictoriaMetrics, VictoriaLogs and Grafana instead of Zabbix and Beszel. The article's principle still holds: a server outside my home alerts me if everything else is down. See [My Homelab in 2026](/docs/homelab-actuel).
+:::
+
 ## The monitoring paradox: monitoring the monitor
 
 When building a homelab, you quickly install a monitoring system. It's essential: it lets you keep an eye on CPU usage, RAM, disk space, and get alerted before a service crashes.

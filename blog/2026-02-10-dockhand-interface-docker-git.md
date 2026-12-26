@@ -14,6 +14,10 @@ Comment j'ai centralisé la gestion de toutes mes stacks Docker avec Dockhand, u
 
 <!--truncate-->
 
+:::info[Depuis, décembre 2026]
+Depuis cet article, je n'utilise plus Dockhand. Les services sont toujours déployés depuis Git, mais par un programme qui vérifie la signature de chaque commit, et les secrets viennent d'OpenBao. Voir [Mon homelab en 2026](/docs/homelab-actuel).
+:::
+
 ## Le problème : mes stacks sans historique ni centralisation
 
 Quand on gère plusieurs dizaines de services Docker sur plusieurs machines, on se retrouve vite avec un problème : **comment garder une trace de tout ?**

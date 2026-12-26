@@ -61,20 +61,26 @@ I made the opposite choice from a central Vault: secrets live encrypted directly
 
 ```bash
 SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt \
-  sops inventory/group_vars/all/secrets.sops.yaml
+  sops inventory/host_vars/vm01/secrets.sops.yaml
 ```
 
 Each VM holds its own private decryption key (`/etc/sops/age/deploy.txt`), generated locally at first bootstrap and **never transmitted in the clear over the network**. The `.sops.yaml` file at the repo root lists the public keys authorized to decrypt:
 
 ```yaml
 creation_rules:
-  - path_regex: secrets\.sops\.yaml$
+  - path_regex: host_vars/vm01/secrets\.sops\.yaml$
     key_groups:
       - age:
-          - age1qdev...          # dev key (control workstation)
-          - age1qforgejo01...    # forgejo01 deployment key
-          - age1qvaultwarden01...# vaultwarden01 deployment key
+          - age1qdev...   # dev key (control workstation)
+          - age1qvm01...  # deployment key for vm01
+  - path_regex: host_vars/vm02/secrets\.sops\.yaml$
+    key_groups:
+      - age:
+          - age1qdev...
+          - age1qvm02...
 ```
+
+SOPS encrypts a file for every key in its rule: each VM therefore needs its own secrets file, otherwise every listed VM can read everything.
 
 Direct consequence for the blast radius of a compromise: a VM's decryption key only decrypts the secrets it was explicitly listed for in `.sops.yaml`. Compromising one VM therefore doesn't grant access to the other nine's secrets, unlike a poorly scoped Vault token, which could potentially hand over the keys to the entire fleet if it's authorized too broadly.
 
@@ -82,7 +88,7 @@ And there's simply no Vault service to run, patch, monitor, and expose on the ne
 
 ## The real trust boundary: two domains to compromise, not one
 
-The natural instinct is to reduce the threat model to a single question: who holds a signing key? That's incomplete. **There are actually two independent security domains**, and an attacker must compromise both to get anything at all:
+The natural instinct is to reduce the threat model to a single question: who holds a signing key? That's incomplete. **There are actually two independent security domains**, and an attacker must compromise both to get new code executed:
 
 **Application security**, on the Forgejo side: who has the right to push or merge code to `main`. Enforced by repository permissions, branch protections, mandatory PR review for the team. This is what keeps a malicious commit from reaching HEAD in the first place.
 
@@ -91,10 +97,10 @@ The natural instinct is to reduce the threat model to a single question: who hol
 ```text
 # allowed_signers
 admin@exemple.fr ssh-ed25519 AAAA...
-@cert-authority *.exemple.internal cert-authority ssh-rsa AAAA...
+*@exemple.fr cert-authority ssh-rsa AAAA...
 ```
 
-These two domains deliberately don't overlap: Forgejo rights are managed in Forgejo (accounts, teams, branch protections), the list of authorized signers lives in a file versioned on each VM, independent of anything Forgejo knows or decides. Compromising either one alone gets you nothing:
+These two domains deliberately don't overlap: Forgejo rights are managed in Forgejo (accounts, teams, branch protections), the list of authorized signers lives in a file versioned on each VM, independent of anything Forgejo knows or decides. Compromising either one alone doesn't let you run new code:
 
 - A compromised Forgejo account lets you push malicious code, potentially all the way to `main` if branch protections are misconfigured, but can't produce any valid signature on it: no VM will ever execute it.
 - A compromised signing key with no push rights on the repo has nothing to sign: there's no malicious commit to use it on.
@@ -107,31 +113,28 @@ A notable refinement on the second domain: `allowed_signers` can list both indiv
 
 Being honest about the limits is what makes a post credible rather than a marketing post:
 
-- **Branch protection already limits half the problem, not the other half.** On this fleet, pushing to Forgejo goes through a dedicated SSH key, stored in a personal Bitwarden vault and loaded into the workstation's SSH agent; signing the `deploy-*` tag, meanwhile, goes through the step-ca ephemeral certificate mechanism backed by Entra ID, reserved for the `ops` group (see [the post on ephemeral SSH certificates](/blog/ssh-certificats-ephemeres-entraid)). Two technically unrelated mechanisms. Merging to `main` already requires approval from a second `ops` member (branch protection), so a single compromised workstation isn't enough on its own to get malicious code through. What does remain a solitary act, though: the tag signature itself, once the commit has been legitimately merged. Nothing forces a second pair of eyes at that specific step. Compromising an `ops` member's workstation while their Bitwarden vault is unlocked and their `step ssh login` session is active is therefore enough to single-handedly tag any already-merged commit on `main`, including an old commit nobody would want redeployed.
+- **Signing the tag remains a solitary act.** Two-person review protects merges to `main`, but nothing in this model forces a second pair of eyes at signing time. A signer's workstation compromised while their session is open is therefore enough to tag any already-merged commit.
+- **An old signed tag stays valid.** A compromised Forgejo can move `main` back to an old, already tagged commit: the signature is good, and an old vulnerability comes back. The script above doesn't notice. The countermeasure is to refuse any step backwards before the `reset`:
+
+  ```bash
+  AVANT=$(git rev-parse HEAD)
+  git fetch origin
+  git merge-base --is-ancestor "$AVANT" origin/main || exit 1
+  ```
 - **The tag must point exactly at the right commit.** A procedural mistake (tagging before a merge, forgetting to re-tag a shared roles repo after a change: an un-retagged shared role silently blocks convergence for the *entire* fleet, not just one repo) breaks the chain without being a security problem in the strict sense, just a very real operational trap.
 - **It doesn't replace an audit of the versioned content.** Signing guarantees *who* produced a commit, not that the commit is free of mistakes.
 
 ## Going further: the real window that's still open
 
-Two obvious answers don't apply here, and it's worth saying so rather than presenting them as leads.
+Two-person review covers the *merge*, not the *tag*: one step has two reviewers, the other only one. That imbalance is what leaves a window open. And once issued behind an MFA challenge, the certificate is then used without any further confirmation for its whole lifetime.
 
-**Separation of duties is already in place.** Two-person review before merging to `main` has existed on this fleet for a long time, not just for this reason. The useful point isn't to recommend it, but to note precisely what it covers: the *merge*, not the *tag*. It's exactly that imbalance (one step with two reviewers, the other with one) that defines the window still open, described above.
-
-**Shrinking the `ops` group makes no sense here.** The team is already three people. Trying to carve out an even more restricted "release" subgroup within a group of three would, at best, single out one or two people from the other one or two: not a serious security lever at this scale, just added complexity for an illusory gain.
-
-**On the physical key, a check is warranted before jumping to conclusions.** The Bitwarden vault hosting the Forgejo key is actually better guarded than it first appears. Two settings change the calculation: session timeout is set to 1h with automatic lock on expiry, and the built-in SSH agent is configured to request explicit authorization in the Bitwarden app on **every** use of the key, not just when the vault unlocks. Concretely, malware on the workstation can't silently use the Forgejo key while the vault is open: every `git push` triggers a visible authorization request that the user has to approve by hand. That's functionally close to a "physical confirmation on every use" model, without dedicated hardware.
-
-Which partly flips the initial finding: it's actually the step-ca certificate that, once issued behind a genuine Entra ID MFA challenge, then gets used **without** any confirmation prompt for its entire 10-hour window, unlike the Bitwarden key. MFA solidly protects the issuance of a new certificate, but nothing on the step-ca side matches the "always ask again" that Bitwarden already applies to signing toward Forgejo.
-
-**The concrete lever: a second provisioner, backed by the admin Entra ID account, for signing only.** The team already has two identities per person: a day-to-day Entra ID account, and a separate admin account reserved for privileged actions, as a properly segmented AD model calls for. Today, only the day-to-day account is involved in the step-ca chain (`entraid-ops` provisioner, 10-hour certificate for SSH access to the VMs and unlocking Forgejo). Nothing stops adding a second provisioner, this time backed by the admin account, dedicated exclusively to issuing a signing certificate: a 5-minute window, just enough time to create and sign the `deploy-*` tag, then nothing.
-
-The split of roles becomes clean: the day-to-day account is for working (daily SSH, Forgejo), the admin account only serves that precise moment of signing.
+**A concrete lever: a second provisioner, for signing only.** Where each admin already has two identities, a day-to-day account and one reserved for privileged actions, the second can back a provisioner that only issues signing certificates: a 5-minute window, just enough time to sign the `deploy-*` tag, then nothing. The day-to-day account is for working, the admin account only serves that precise moment.
 
 **Except the split alone forces nothing.** If the admin account already has an active browser session (Entra ID SSO), the OIDC flow triggered by `step ssh login --provisioner entraid-admin-sign` can very well silently reuse that session, with no reprompt or MFA: the 5-minute window then no longer protects much, it just bounds the duration of a certificate obtained with zero friction. OIDC's default behavior is to trust an already-open session, not ask again.
 
 What actually forces reauthentication is a conditional access policy on the Entra ID side itself, not a step-ca setting: a sign-in frequency policy set to "every time," scoped to the application (the App Registration) used specifically by this provisioner, with browser session persistence disabled for that same application. Two practical consequences: this signing provisioner needs its **own App Registration** in Entra ID, distinct from the day-to-day `entraid-ops` provisioner's (otherwise the policy would apply to everything, including regular SSH), and the application must force reauthentication on the identity server side, where it can't be bypassed by a client that fails to request it.
 
-With that piece in place, the cumulative effect holds: exposure window down from 10h to 5 minutes, and a compromised day-to-day work session (the overwhelming majority of a workstation's active time) that still has no access to signing at all, for lack of an active *and freshly reauthenticated* admin session at the same time. Without it, the second provisioner would have been mere cosmetic segmentation. Stated cost: no new hardware, one more App Registration and conditional access policy to maintain, and a discipline already half-acquired since the team already switches to its admin account for sensitive actions.
+With that piece in place, the cumulative effect would hold: exposure window down from 10h to 5 minutes, and a compromised day-to-day work session (the overwhelming majority of a workstation's active time) that still has no access to signing at all, for lack of an active *and freshly reauthenticated* admin session at the same time. Without it, the second provisioner would have been mere cosmetic segmentation. Stated cost: no new hardware, one more App Registration and conditional access policy to maintain, and the habit of switching accounts to sign.
 
 ## The general lesson
 

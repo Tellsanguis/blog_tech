@@ -49,7 +49,9 @@ Une sauvegarde jamais restaurée n'est qu'un espoir. Une VM a été restaurée d
 
 ## Et Kubernetes ?
 
-Un passage à K3s était prévu. Je ne l'ai pas retenu : la haute disponibilité de Proxmox et des conteneurs simples couvrent mes besoins, avec moins de pièces à maintenir.
+Un passage à K3s était prévu, et des conteneurs simples me suffisent aujourd'hui. Mais la vraie raison est ailleurs : Kubernetes s'appuie sur beaucoup de notions de réseau, de Linux, de cryptographie et de sécurité. Je voulais les comprendre avant d'ajouter une couche qui les masque.
+
+Ce homelab est le résultat de cet apprentissage : cloisonner un réseau, gérer des certificats et des secrets, limiter les droits d'un conteneur, signer ce qu'on déploie, savoir restaurer. Des bases saines et robustes d'abord, la suite après.
 
 ## Pour aller plus loin
 

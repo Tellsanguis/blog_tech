@@ -6,7 +6,7 @@ Administrateur systèmes et réseaux spécialisé en **automatisation cross-plat
 
 ## Expérience actuelle : Administrateur Systèmes et Réseaux
 
-Depuis avril 2026, j'interviens sur le système d'information d'une PME industrielle (Imprimerie Corlet, Condé-en-Normandie), au sein d'une équipe informatique de 6 personnes :
+Depuis avril 2026, j'interviens sur le système d'information d'une PME industrielle :
 
 - **Audit de sécurité** et cartographie complète du SI, avec priorisation des risques adaptée aux contraintes d'une production en continu.
 - **Sécurisation immédiate sans arrêt de production** : durcissement Active Directory (désactivation NTLMv1, Protected Users), isolation du Wi-Fi, mises à jour logicielles.
@@ -14,8 +14,6 @@ Depuis avril 2026, j'interviens sur le système d'information d'une PME industri
 - **Conception d'une architecture cible** : segmentation VLAN, PKI interne, DNS haute disponibilité, forge Git, gestion centralisée des secrets, prise en main à distance sécurisée.
 - **Plateforme GitOps** d'une dizaine de services (conteneurs rootless, déploiement Ansible en pull déclenché par tags signés) : la documentation devient une étape obligatoire avant toute mise en production. Patch management automatisé des VMs : snapshots, mises à jour, rollback, healthchecks.
 - **Bastion validé en lab** : certificats SSH éphémères adossés à Entra ID, enregistrement des sessions, accès distant restreint.
-
-Certains points de mon expérience ont été documentés dans les [articles récents du blog](/blog).
 
 ## Les débuts
 
@@ -72,12 +70,12 @@ Le détail de chaque projet est disponible dans la section [Projets OpenClassroo
 
 Le homelab reste mon terrain de R&D continue, en parallèle du travail :
 
-- Cluster **Proxmox HA** à 3 nœuds, 40+ services conteneurisés via Docker Compose. Haute disponibilité éprouvée en panne réelle : bascule automatique en moins d'une minute, zéro interruption.
-- Déploiement **100 % automatisé** via **Ansible**, playbooks publics sur [forgejo.tellserv.fr](https://forgejo.tellserv.fr/Tellsanguis/Homelab).
-- Réseau **OPNsense** segmenté VLAN/VXLAN, principes **zero trust**, reverse proxy Traefik (TLS automatique).
-- Stockage HA **Linstor DRBD** + **ZFS** répliqué, supervision offsite Zabbix.
+- Cluster **Proxmox** à 3 nœuds en haute disponibilité, stockage **LINSTOR DRBD** et réplication **ZFS**.
+- Réseau cloisonné en VLANs par deux **OPNsense** redondants, principe du moindre privilège.
+- Infrastructure décrite dans Git : **OpenTofu**, **Ansible**, conteneurs **Docker** sans root et **Podman**, déploiement de commits signés.
+- Secrets dans **OpenBao**, supervision avec **VictoriaMetrics** et **Grafana**, sauvegardes chiffrées hors site et restauration essayée.
 
-En cours d'apprentissage : **Kubernetes** (K3s/Talos) et **OpenTofu**, sur un futur cluster Proxmox à trois machines (deux machines de prod et une witness pour le quorum). L'ancienne architecture reste déployée en parallèle pour assurer une migration en douceur.
+J'ai choisi de consolider ces bases (réseau, Linux, cryptographie, sécurité) avant d'aborder **Kubernetes**. Le détail est dans [Mon homelab en 2026](/docs/homelab-actuel).
 
 ## Pourquoi ce blog
 

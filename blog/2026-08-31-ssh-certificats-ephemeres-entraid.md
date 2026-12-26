@@ -44,7 +44,7 @@ Le point qui fait vraiment la différence avec une clé statique : **le principa
 step ssh certificate admin@exemple.fr id_ecdsa --provisioner entraid-ops
 ```
 
-On peut bien taper `mbene@` sur la ligne de commande, mais le certificat émis porte le KeyID renvoyé par Entra ID, typiquement `Admin@exemple.fr`, avec sa casse d'origine. On ne peut donc pas se fabriquer un principal arbitraire en tapant simplement autre chose : c'est le fournisseur d'identité qui décide, pas le client.
+On peut bien taper `admin@` sur la ligne de commande, mais le certificat émis porte le KeyID renvoyé par Entra ID, typiquement `Admin@exemple.fr`, avec sa casse d'origine. On ne peut donc pas se fabriquer un principal arbitraire en tapant simplement autre chose : c'est le fournisseur d'identité qui décide, pas le client.
 
 :::tip[Un détail de casse qui a son importance]
 Depuis une évolution récente, les templates SSH (`ops.tpl`, `build.tpl`) émettent un **second** principal en plus de celui du KeyID brut : `{{ toJson (lower .KeyID) }}`, soit l'adresse en minuscules (fonction `lower` de sprig, disponible depuis step-ca 0.30.2). Sans ça, un admin tapant son adresse en minuscules pouvait se retrouver avec un certificat dont le principal ne correspondait à rien côté `AuthorizedPrincipalsFile`, faute de correspondance exacte de casse. Ce second principal n'ouvre par ailleurs aucun accès VM supplémentaire : ces fichiers ne listent que `ops` et le compte de service, jamais l'adresse elle-même.
@@ -84,7 +84,7 @@ La vérification de sécurité réelle (celle qui compte, côté pipeline de dé
 ```text
 # /etc/ansible/pull/allowed_signers
 admin@exemple.fr ssh-ed25519 AAAA...   # clé fixe personnelle
-@cert-authority *.exemple.internal cert-authority ssh-rsa AAAA...   # CA step-ca
+*@exemple.fr cert-authority ssh-rsa AAAA...   # CA step-ca
 ```
 
 N'importe quel membre du groupe `ops` peut ainsi signer un tag `deploy-*` avec son certificat éphémère du jour, sans qu'une clé statique individuelle soit nécessaire dans ce fichier (voir [le post sur le pipeline GitOps signé](/blog/gitops-signature-ssh-zero-trust) pour le détail de ce que cette vérification protège, et de ce qu'elle ne protège pas).
@@ -93,7 +93,13 @@ N'importe quel membre du groupe `ops` peut ainsi signer un tag `deploy-*` avec s
 
 Autre détail qui vaut d'être su avant de paniquer en debug : **git vérifie la validité d'un certificat au moment où l'objet a été signé, pas par rapport à l'heure courante.** Un tag signé avec un certificat encore valide reste vérifiable des mois après l'expiration de ce certificat.
 
-En revanche, signer *après* expiration échoue immédiatement :
+:::warning[La limite que j'avais manquée]
+Cette date est celle écrite dans le commit ou le tag, et c'est le signataire qui la choisit. Tant que sa clé privée existe encore, un certificat expiré peut donc signer un commit antidaté : j'ai fait l'essai, `git verify-commit` l'accepte. La durée de 10h limite l'accès SSH, mais elle ne suffit pas à protéger les signatures.
+
+La parade : vérifier aussi le certificat à l'heure réelle la première fois qu'un commit ou un tag est vu, puis retenir qu'il a été accepté. Le réglage `gpg.ssh.program` permet de placer un petit script entre Git et `ssh-keygen` pour ignorer la date fournie par le signataire.
+:::
+
+Dans l'usage normal, avec l'agent SSH, signer *après* expiration échoue :
 
 ```bash
 $ git tag -s deploy-2026-09-09-fix -m "deploy fix"

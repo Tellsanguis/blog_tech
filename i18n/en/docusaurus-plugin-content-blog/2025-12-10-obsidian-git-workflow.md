@@ -15,6 +15,10 @@ How I configured Obsidian with the Git plugin to write and synchronize my blog p
 
 <!--truncate-->
 
+:::info[Update, December 2026]
+Since this article, publishing goes through a `staging` branch: the article appears on a preview site, the site is tested, then I merge into `main`. See [My Homelab in 2026](/docs/homelab-actuel).
+:::
+
 ## Context and motivation
 
 My technical blog runs on Docusaurus, a static site generator that uses Markdown for content. While I could edit files directly with VS Code or any text editor, I needed a writing environment better suited for writing long articles with:

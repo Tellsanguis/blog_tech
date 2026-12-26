@@ -9,6 +9,10 @@ last_update:
 
 Documentation de mon infrastructure de stockage hybride : stockage distribué Linstor DRBD pour les VM, et réplication ZFS active-passive pour les données froides avec serveur NFS hautement disponible.
 
+:::info[Depuis, décembre 2026]
+Cette architecture n'est plus en service. Les données sont maintenant sur des disques ZFS attachés aux VMs, répliqués par la fonction intégrée de Proxmox, avec des instantanés gérés par sanoid : plus de serveur NFS ni de script de réplication. Voir [Mon homelab en 2026](/docs/homelab-actuel).
+:::
+
 ## Contexte et problématique
 
 ### Architecture de stockage hybride

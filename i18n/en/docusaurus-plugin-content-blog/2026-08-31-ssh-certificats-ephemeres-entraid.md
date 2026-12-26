@@ -84,7 +84,7 @@ The real security check (the one that matters, on the deployment pipeline side) 
 ```text
 # /etc/ansible/pull/allowed_signers
 admin@exemple.fr ssh-ed25519 AAAA...   # personal static key
-@cert-authority *.exemple.internal cert-authority ssh-rsa AAAA...   # step-ca CA
+*@exemple.fr cert-authority ssh-rsa AAAA...   # step-ca CA
 ```
 
 Any member of the `ops` group can therefore sign a `deploy-*` tag with their ephemeral certificate of the day, with no individual static key needed in this file (see [the post on the signed GitOps pipeline](/blog/gitops-signature-ssh-zero-trust) for details on what this check protects, and what it doesn't).
@@ -93,7 +93,13 @@ Any member of the `ops` group can therefore sign a `deploy-*` tag with their eph
 
 Another detail worth knowing before panicking mid-debug: **git checks a certificate's validity at the moment the object was signed, not against the current time.** A tag signed with a certificate that was still valid at the time remains verifiable months after that certificate expires.
 
-Signing *after* expiration, on the other hand, fails immediately:
+:::warning[The limit I had missed]
+That date is the one written in the commit or tag, and the signer chooses it. As long as its private key still exists, an expired certificate can therefore sign a backdated commit: I tried it, and `git verify-commit` accepts it. The 10-hour lifetime limits SSH access, but it isn't enough to protect signatures.
+
+The countermeasure: also check the certificate against the real clock the first time a commit or tag is seen, then remember that it was accepted. The `gpg.ssh.program` setting lets you place a small script between Git and `ssh-keygen` to ignore the date supplied by the signer.
+:::
+
+In normal use, with the SSH agent, signing *after* expiration fails:
 
 ```bash
 $ git tag -s deploy-2026-09-09-fix -m "deploy fix"

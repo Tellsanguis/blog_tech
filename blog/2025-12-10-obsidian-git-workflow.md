@@ -15,6 +15,10 @@ Comment j'ai configuré Obsidian avec le plugin Git pour rédiger et synchronise
 
 <!--truncate-->
 
+:::info[Depuis, décembre 2026]
+Depuis cet article, la publication passe par une branche `staging` : l'article s'affiche sur un site d'aperçu, le site est testé, puis je fusionne dans `main`. Voir [Mon homelab en 2026](/docs/homelab-actuel).
+:::
+
 ## Contexte et motivation
 
 Mon blog technique fonctionne avec Docusaurus, un générateur de site statique qui utilise du Markdown pour le contenu. Bien que je puisse éditer les fichiers directement avec VS Code ou n'importe quel éditeur de texte, j'avais besoin d'un environnement d'édition plus adapté à la rédaction d'articles longs avec :

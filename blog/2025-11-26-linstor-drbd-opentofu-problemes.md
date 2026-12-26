@@ -10,6 +10,19 @@ Après avoir [choisi LINSTOR DRBD comme solution de stockage distribué](/blog/s
 
 <!--truncate-->
 
+:::info[Depuis, décembre 2026]
+La conclusion de cet article est trop catégorique. OpenTofu crée maintenant mes VMs directement sur le stockage LINSTOR, sans script ni préparation des ressources. J'utilise le provider `bpg/proxmox`, qui importe une image cloud avec `import_from` au lieu de cloner un template. L'erreur décrite ici concernait le clonage dans ma configuration de l'époque ; je n'ai pas établi sa cause exacte.
+
+```hcl
+disk {
+  datastore_id = "linstor_storage"
+  interface    = "scsi0"
+  import_from  = proxmox_download_file.debian.id
+  size         = 20
+}
+```
+:::
+
 ## Rappel du contexte
 
 Dans mon [article précédent sur le choix d'une technologie de stockage distribué](/blog/stockage-distribue-proxmox-ha), j'avais opté pour LINSTOR DRBD plutôt que Ceph pour plusieurs raisons :

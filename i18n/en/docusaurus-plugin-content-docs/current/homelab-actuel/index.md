@@ -49,7 +49,9 @@ A backup that has never been restored is only a hope. One VM was restored from t
 
 ## What About Kubernetes?
 
-A move to K3s was planned. I did not go for it: Proxmox high availability and simple containers cover my needs, with fewer parts to maintain.
+A move to K3s was planned, and simple containers are enough for me today. But the real reason lies elsewhere: Kubernetes builds on many networking, Linux, cryptography and security concepts. I wanted to understand them before adding a layer that hides them.
+
+This homelab is the result of that learning: segmenting a network, managing certificates and secrets, limiting a container's privileges, signing what gets deployed, knowing how to restore. Sound and robust foundations first, the rest later.
 
 ## Going Further
 
