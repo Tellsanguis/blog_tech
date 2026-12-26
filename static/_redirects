@@ -1,3 +1,4 @@
+/docs/homelab-futur /docs/homelab-actuel/ 301
 /docs/homelab-futur/* /docs/homelab-actuel/ 301
 /docs/homelab-actuel/docker-compose /docs/homelab-actuel/ 301
 /docs/homelab-actuel/docker-compose/ /docs/homelab-actuel/ 301
@@ -7,6 +8,7 @@
 /docs/homelab-actuel/traefik/ /docs/homelab-actuel/ 301
 /blog/bienvenue /about/ 301
 /blog/bienvenue/ /about/ 301
+/en/docs/homelab-futur /en/docs/homelab-actuel/ 301
 /en/docs/homelab-futur/* /en/docs/homelab-actuel/ 301
 /en/docs/homelab-actuel/docker-compose /en/docs/homelab-actuel/ 301
 /en/docs/homelab-actuel/docker-compose/ /en/docs/homelab-actuel/ 301
