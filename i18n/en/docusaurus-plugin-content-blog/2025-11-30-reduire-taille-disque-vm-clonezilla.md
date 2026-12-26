@@ -25,7 +25,7 @@ How to migrate a VM to a smaller disk while preserving all data using Clonezilla
 
 ## Context
 
-My production Ubuntu VM from the [Current Homelab](/docs/homelab-actuel) has a **400 GB** disk on Linstor DRBD storage. This oversized disk comes from a time when this OS ran directly on bare-metal before virtualization.
+My production Ubuntu VM from my [homelab](/docs/homelab-actuel) has a **400 GB** disk on Linstor DRBD storage. This oversized disk comes from a time when this OS ran directly on bare-metal before virtualization.
 
 ### Problem
 
@@ -297,4 +297,3 @@ This technique allowed me to free **265 GB** on my Linstor DRBD storage, optimiz
 - [Official Clonezilla Documentation](https://clonezilla.org/clonezilla-live-doc.php)
 - [Proxmox VE Documentation - Storage](https://pve.proxmox.com/wiki/Storage)
 - [Article: Distributed Storage with Linstor DRBD on Proxmox](/blog/stockage-distribue-proxmox-ha)
-- [Documentation: Current Homelab with Docker Compose](/docs/homelab-actuel)

@@ -55,8 +55,6 @@ CREATE TABLE `glpi_agents` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
-[Download complete SQL file](/assets/projets-oc/p02/bene_mael_1_export_122024.sql)
-
 </details>
 
 <details>

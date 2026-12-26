@@ -363,7 +363,7 @@ Pour monter automatiquement le partage NFS au démarrage d'une VM ou conteneur, 
 ```
 
 :::tip Exemple concret
-Cette configuration est utilisée sur ma [VM de production Docker Compose & Ansible](/docs/homelab-actuel/docker-compose) qui héberge l'ensemble de mes services conteneurisés.
+Cette configuration était utilisée sur la VM qui hébergeait l'ensemble de mes services conteneurisés.
 :::
 
 ### Options de montage expliquées

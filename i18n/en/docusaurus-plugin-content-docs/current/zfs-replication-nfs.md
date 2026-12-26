@@ -364,7 +364,7 @@ To automatically mount the NFS share on VM or container boot, add the following 
 ```
 
 :::tip Real Example
-This configuration is used on my [Docker Compose & Ansible production VM](/docs/homelab-actuel/docker-compose) which hosts all my containerized services.
+This configuration was used on the VM that hosted all my containerized services.
 :::
 
 ### Mount Options Explained

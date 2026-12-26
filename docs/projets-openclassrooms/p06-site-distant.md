@@ -151,7 +151,7 @@ if "%username%"=="agarcia" (
 			</item>
 		</encryption>
 		<lifetime>28800</lifetime>
-		<pre-shared-key>bc4b31bbe6ac6eba857a44b8941ed31389cdb6c678635384b676ae34</pre-shared-key>
+		<pre-shared-key>CLE_PARTAGEE</pre-shared-key>
 		<authentication_method>pre_shared_key</authentication_method>
 		<descr><![CDATA[Tunnel vers Paris]]></descr>
 		<nat_traversal>on</nat_traversal>
@@ -219,7 +219,7 @@ if "%username%"=="agarcia" (
 			</item>
 		</encryption>
 		<lifetime>28800</lifetime>
-		<pre-shared-key>bc4b31bbe6ac6eba857a44b8941ed31389cdb6c678635384b676ae34</pre-shared-key>
+		<pre-shared-key>CLE_PARTAGEE</pre-shared-key>
 		<authentication_method>pre_shared_key</authentication_method>
 		<descr><![CDATA[Tunnel vers Nantes]]></descr>
 		<nat_traversal>on</nat_traversal>

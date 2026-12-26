@@ -26,7 +26,7 @@
 		<rekey_time></rekey_time>
 		<reauth_time></reauth_time>
 		<rand_time></rand_time>
-		<pre-shared-key>bc4b31bbe6ac6eba857a44b8941ed31389cdb6c678635384b676ae34</pre-shared-key>
+		<pre-shared-key>CLE_PARTAGEE</pre-shared-key>
 		<private-key></private-key>
 		<certref></certref>
 		<pkcs11certref></pkcs11certref>

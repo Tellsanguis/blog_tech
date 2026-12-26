@@ -25,7 +25,7 @@ Comment migrer une VM vers un disque plus petit en préservant toutes les donné
 
 ## Contexte
 
-Ma VM Ubuntu de production du [Homelab actuel](/docs/homelab-actuel) dispose d'un disque de **400 Go** sur le stockage Linstor DRBD. Ce disque surdimensionné vient d'une époque où cet OS tournait directement en bare-metal, avant sa virtualisation.
+Ma VM Ubuntu de production de mon [homelab](/docs/homelab-actuel) dispose d'un disque de **400 Go** sur le stockage Linstor DRBD. Ce disque surdimensionné vient d'une époque où cet OS tournait directement en bare-metal, avant sa virtualisation.
 
 ### Problématique
 
@@ -297,4 +297,3 @@ Cette technique m'a permis de libérer **265 Go** sur mon stockage Linstor DRBD,
 - [Documentation officielle Clonezilla](https://clonezilla.org/clonezilla-live-doc.php)
 - [Proxmox VE Documentation - Storage](https://pve.proxmox.com/wiki/Storage)
 - [Article : Stockage distribué avec Linstor DRBD sur Proxmox](/blog/stockage-distribue-proxmox-ha)
-- [Documentation : Homelab actuel avec Docker Compose](/docs/homelab-actuel)

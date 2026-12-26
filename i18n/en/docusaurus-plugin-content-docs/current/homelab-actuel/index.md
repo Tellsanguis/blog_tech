@@ -1,95 +1,58 @@
 ---
 sidebar_position: 1
+tags: [homelab, proxmox, opentofu, ansible, gitops, security]
+last_update:
+  date: 2026-12-26
 ---
 
-# Current Homelab - Docker Compose & Ansible
+# My Homelab in 2026
 
-Documentation of my current homelab infrastructure, based on Docker Compose and Ansible.
+Until December 2026, almost all my services ran in a single VM, on a flat network. They are now spread across separate VMs according to their level of risk, and the infrastructure is described in Git.
 
 ## Overview
 
-My current homelab uses a simple and effective approach:
-- **Docker Compose**: Container orchestration
-- **Ansible**: Configuration and deployment automation
-- **Self-hosted services**: Forgejo, monitoring, various applications
+| Need | Solution |
+|---|---|
+| Virtualization | 3 Proxmox VE nodes in high availability |
+| Storage | LINSTOR DRBD for system disks, Proxmox ZFS replication for large data |
+| Network | VLANs routed by two redundant OPNsense firewalls, Wi-Fi on OpenWrt |
+| VM creation | OpenTofu |
+| Configuration | Ansible |
+| Containers | Rootless Docker and Podman |
+| Secrets | SOPS and age to build the infrastructure, OpenBao for applications |
+| Identity | Pocket ID |
+| Remote access | Pangolin on a VPS, Warpgate bastion for administration |
+| Monitoring | VictoriaMetrics, VictoriaLogs and Grafana |
+| Backups | Proxmox Backup Server at home, encrypted offsite copy |
 
-## Architecture
+## The Principles
 
-### Infrastructure Diagram
+### Separate by Risk
 
-The diagram illustrates the complete architecture of my current homelab, including:
-- Network infrastructure with the main server
-- Deployed Docker services
-- Traefik configuration for the reverse proxy (public and private instances)
-- Connections between different components
-- Local DNS configuration with dnsmasq
+An application published on the Internet, the identity server and the secrets vault share neither the same VM nor the same network. Firewalls only open the flows that are needed, and administration goes through my workstation or the bastion.
 
-![Current homelab architecture diagram](/img/diagrams/homelab-actuel-infra.png)
+### Describe Everything in Git
 
-[📥 Download PDF](/img/diagrams/homelab-actuel-infra.pdf)
+OpenTofu creates the VMs, Ansible configures them, and services are deployed from a repository. Both firewalls were deleted and rebuilt this way. The main exception is the OpenWrt router configuration, partly done by hand.
 
-### Physical/Virtual Infrastructure
-- Ubuntu Server dedicated server
-- Secure local network with local DNS (dnsmasq)
-- Unified storage with MergerFS
-- Firewall with firewalld
+### Verify Before Deploying
 
-### Tech Stack
-- **OS**: Linux (Ubuntu Server)
-- **Containerization**: Docker & Docker Compose
-- **Automation**: Ansible playbooks
-- **Reverse proxy**: Traefik v3 (public and private instances)
-- **Security**: CrowdSec, TLS with Let's Encrypt
-- **Monitoring**: Beszel, Uptime Kuma
-- **Local DNS**: dnsmasq for resolving *.local.tellserv.fr
+An unsigned commit is not deployed. Write access to the Git forge is therefore not enough to run code on the servers.
 
-## Deployed Services
+### Automate Updates, with a Rollback
 
-The documentation details:
-- Service configuration
-- Ansible playbooks used
-- Docker Compose files
-- Secrets and security management
-- Backups and disaster recovery
+Renovate proposes new image versions. They are deployed at night, with a return to the previous version if a service does not come back properly.
 
-## Advantages of This Approach
+### Test Restores
 
-- Simple to set up and maintain
-- Ansible enables complete automation
-- Docker Compose facilitates service management
-- Ideal for progressive automation learning
+A backup that has never been restored is only a hope. One VM was restored from the offsite copy, and the entry VPS was rebuilt in a disposable VM.
 
-## Limitations
+## What About Kubernetes?
 
-This infrastructure has several important limitations that motivate the evolution toward a new approach (see "Future Homelab" section).
+A move to K3s was planned. I did not go for it: Proxmox high availability and simple containers cover my needs, with fewer parts to maintain.
 
-### Initial Absence of Git Versioning
+## Going Further
 
-One of the main limitations of this initial approach was the **absence of infrastructure versioning with Git**. At this stage of my journey, I had not yet mastered the DevOps philosophy and infrastructure code management best practices.
-
-**Consequences of this limitation:**
-- No history of configuration changes
-- Difficult to roll back in case of problems
-- No traceability of modifications
-- Complex collaboration
-- Absence of code review process
-- Risk of divergence between documentation and reality
-
-This gap was an **important lesson** that led me to:
-1. Progressively correct this infrastructure by versioning Ansible playbooks and Docker Compose files
-2. Adopt Git and DevOps practices for all my future projects
-3. Integrate the "Infrastructure as Code" philosophy from the design phase
-
-**Important note**: The Git repository [Infra_ansible_dockercompose](https://forgejo.tellserv.fr/Tellsanguis/Infra_ansible_dockercompose) was created **after the fact** to present the work done. In the initial practice, Git, automated tests, and CI/CD were not used due to lack of knowledge at the time.
-
-Git versioning is now in place for this infrastructure, but the architecture itself remains limited (see below).
-
-### Technical Architecture Limitations
-
-- **Limited scalability**: Single-machine infrastructure without load distribution capability
-- **No high availability**: Single point of failure (SPOF)
-- **Manual orchestration**: Some tasks still require manual intervention
-- **Initially absent CI/CD**: Manual deployments via Ansible (no automation on Git push)
-- **Limited testing**: No automatic validation of changes before deployment
-
-These limitations motivate the evolution toward Kubernetes (K3S) and a complete Infrastructure as Code approach with CI/CD (see [Future Homelab](../homelab-futur/index.md) section).
+- [Proxmox Backup Server: local and remote instances (in French)](/docs/homelab-actuel/proxmox-backup-server)
+- [OpenWrt](../openwrt/index.md)
+- [Choosing a distributed storage technology](/blog/stockage-distribue-proxmox-ha)

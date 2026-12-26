@@ -78,3 +78,9 @@ The homelab remains my continuous R&D playground, alongside work:
 - HA storage with **Linstor DRBD** + replicated **ZFS**, offsite Zabbix monitoring.
 
 Currently learning: **Kubernetes** (K3s/Talos) and **OpenTofu**, targeting a future three-machine Proxmox cluster (two production machines and a witness for quorum). The old architecture remains deployed in parallel to ensure a smooth migration.
+
+## Why This Blog
+
+I document my projects and how I solve problems here, to keep a record, back up my resume with concrete examples and share what may help others.
+
+It is built with **Docusaurus**, hosted on **Cloudflare Pages**, and its code is public on [GitHub](https://github.com/Tellsanguis/blog_tech).

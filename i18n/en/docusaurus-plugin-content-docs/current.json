@@ -7,12 +7,8 @@
     "message": "Concepts",
     "description": "The label for category Notions in sidebar tutorialSidebar"
   },
-  "sidebar.tutorialSidebar.category.Homelab actuel - Docker Compose & Ansible": {
-    "message": "Current Homelab - Docker Compose & Ansible",
+  "sidebar.tutorialSidebar.category.Mon homelab en 2026": {
+    "message": "My Homelab in 2026",
     "description": "The label for category Homelab actuel in sidebar tutorialSidebar"
-  },
-  "sidebar.tutorialSidebar.category.Futur Homelab - OpenTofu, K3S, Ansible & DevOps": {
-    "message": "Future Homelab - OpenTofu, K3S, Ansible & DevOps",
-    "description": "The label for category Futur Homelab in sidebar tutorialSidebar"
   }
 }

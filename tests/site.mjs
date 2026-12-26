@@ -5,7 +5,7 @@ import {chromium} from 'playwright-core';
 
 const BASE = 'http://localhost:3111';
 const article = readFileSync('build/sitemap.xml', 'utf8').match(/\/blog\/(?!archive|authors|page|tags)[a-z0-9-]+/)[0];
-const PAGES = ['/', '/docs/homelab-actuel/traefik', '/blog', article, '/tags', '/veille', '/en/', `/en${article}`];
+const PAGES = ['/', '/docs/homelab-actuel', '/blog', article, '/tags', '/veille', '/en/', `/en${article}`];
 const MERMAID = '/blog/dockhand-interface-docker-git';
 
 const serveur = spawn('npx', ['docusaurus', 'serve', '--port', '3111', '--no-open'], {stdio: 'ignore', detached: true});

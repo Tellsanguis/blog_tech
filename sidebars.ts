@@ -4,28 +4,13 @@ const sidebars: SidebarsConfig = {
   tutorialSidebar: [
     {
       type: 'category',
-      label: 'Homelab actuel - Docker Compose & Ansible',
+      label: 'Mon homelab en 2026',
       link: {
         type: 'doc',
         id: 'homelab-actuel/index',
       },
       items: [
-        'homelab-actuel/playbooks-ansible',
-        'homelab-actuel/docker-compose',
-        'homelab-actuel/traefik',
         'homelab-actuel/proxmox-backup-server',
-      ],
-    },
-    {
-      type: 'category',
-      label: 'Futur Homelab - OpenTofu, K3S, Ansible & DevOps',
-      link: {
-        type: 'doc',
-        id: 'homelab-futur/index',
-      },
-      items: [
-        'homelab-futur/premiere-version-ha-monomachine',
-        'homelab-futur/cluster-3-noeuds-proxmox',
       ],
     },
     'zfs-replication-nfs',

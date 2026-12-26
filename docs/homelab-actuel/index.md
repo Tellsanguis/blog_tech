@@ -1,97 +1,58 @@
 ---
 sidebar_position: 1
+tags: [homelab, proxmox, opentofu, ansible, gitops, sécurité]
 last_update:
-  date: 2025-11-25
+  date: 2026-12-26
 ---
 
-# Homelab actuel - Docker Compose & Ansible
+# Mon homelab en 2026
 
-Documentation de mon infrastructure homelab actuelle, basée sur Docker Compose et Ansible.
+Jusqu'en décembre 2026, presque tous mes services tournaient dans une seule VM, sur un réseau sans cloisonnement. Ils sont maintenant répartis dans des VMs séparées selon leur niveau de risque, et l'infrastructure est décrite dans Git.
 
 ## Vue d'ensemble
 
-Mon homelab actuel utilise une approche simple et efficace :
-- **Docker Compose** : Orchestration des conteneurs
-- **Ansible** : Automatisation de la configuration et du déploiement
-- **Services auto-hébergés** : Forgejo, monitoring, applications diverses
+| Besoin | Solution |
+|---|---|
+| Virtualisation | 3 nœuds Proxmox VE en haute disponibilité |
+| Stockage | LINSTOR DRBD pour les disques système, réplication ZFS de Proxmox pour les données volumineuses |
+| Réseau | VLANs routés par deux OPNsense redondants, Wi-Fi sous OpenWrt |
+| Création des VMs | OpenTofu |
+| Configuration | Ansible |
+| Conteneurs | Docker sans root et Podman |
+| Secrets | SOPS et age pour construire l'infrastructure, OpenBao pour les applications |
+| Identité | Pocket ID |
+| Accès distant | Pangolin sur un VPS, bastion Warpgate pour l'administration |
+| Supervision | VictoriaMetrics, VictoriaLogs et Grafana |
+| Sauvegardes | Proxmox Backup Server à la maison, copie chiffrée hors site |
 
-## Architecture
+## Les principes
 
-### Schéma d'infrastructure
+### Séparer selon le risque
 
-Le diagramme illustre l'architecture complète de mon homelab actuel, incluant :
-- L'infrastructure réseau avec le serveur principal
-- Les services Docker déployés
-- La configuration Traefik pour le reverse proxy (instances publique et privée)
-- Les connexions entre les différents composants
-- La configuration DNS locale avec dnsmasq
+Une application publiée sur Internet, le serveur d'identité et le coffre de secrets ne partagent ni la même VM ni le même réseau. Les pare-feu n'ouvrent que les flux nécessaires, et l'administration passe par mon poste ou par le bastion.
 
-![Schéma d'architecture du homelab actuel](/img/diagrams/homelab-actuel-infra.png)
+### Tout décrire dans Git
 
-[📥 Télécharger le PDF](/img/diagrams/homelab-actuel-infra.pdf)
+OpenTofu crée les VMs, Ansible les configure, et les services sont déployés depuis un dépôt. Les deux pare-feu ont été supprimés puis reconstruits de cette façon. La principale exception est la configuration des routeurs OpenWrt, faite en partie à la main.
 
-### Infrastructure physique/virtuelle
-- Serveur dédié Ubuntu Server
-- Réseau local sécurisé avec DNS local (dnsmasq)
-- Stockage unifié avec MergerFS
-- Firewall avec firewalld
+### Vérifier avant de déployer
 
-### Stack technique
-- **OS** : Linux (Ubuntu Server)
-- **Conteneurisation** : Docker & Docker Compose
-- **Automatisation** : Ansible playbooks
-- **Reverse proxy** : Traefik v3 (instances publique et privée)
-- **Sécurité** : CrowdSec, TLS avec Let's Encrypt
-- **Monitoring** : Beszel, Uptime Kuma
-- **DNS local** : dnsmasq pour la résolution *.local.tellserv.fr
+Un commit qui n'est pas signé n'est pas déployé. Avoir un accès en écriture à la forge Git ne suffit donc pas pour exécuter du code sur les serveurs.
 
-## Services déployés
+### Automatiser les mises à jour, avec un retour arrière
 
-La documentation détaille :
-- Configuration des services
-- Playbooks Ansible utilisés
-- Docker Compose files
-- Gestion des secrets et sécurité
-- Sauvegardes et disaster recovery
+Renovate propose les nouvelles versions des images. Elles sont déployées la nuit, avec un retour à la version précédente si un service ne redémarre pas correctement.
 
-## Avantages de cette approche
+### Essayer les restaurations
 
-- Simple à mettre en place et maintenir
-- Ansible permet une automatisation complète
-- Docker Compose facilite la gestion des services
-- Idéal pour un apprentissage progressif de l'automatisation
+Une sauvegarde jamais restaurée n'est qu'un espoir. Une VM a été restaurée depuis la copie hors site, et le VPS d'entrée a été reconstruit dans une VM jetable.
 
-## Limitations
+## Et Kubernetes ?
 
-Cette infrastructure présente plusieurs limitations importantes qui motivent l'évolution vers une nouvelle approche (voir section "Futur Homelab").
+Un passage à K3s était prévu. Je ne l'ai pas retenu : la haute disponibilité de Proxmox et des conteneurs simples couvrent mes besoins, avec moins de pièces à maintenir.
 
-### Absence initiale de versionnement Git
+## Pour aller plus loin
 
-L'une des principales limitations de cette approche initiale était l'**absence de versionnement de l'infrastructure avec Git**. À ce stade de mon parcours, je ne maîtrisais pas encore la philosophie DevOps et les bonnes pratiques de gestion du code d'infrastructure.
-
-**Conséquences de cette limitation :**
-- Pas d'historique des changements de configuration
-- Difficile de revenir en arrière en cas de problème
-- Pas de traçabilité des modifications
-- Collaboration complexe
-- Absence de processus de revue de code (code review)
-- Risque de divergence entre documentation et réalité
-
-Cette lacune a été une **leçon importante** qui m'a poussé à :
-1. Corriger progressivement cette infrastructure en versionnant les playbooks Ansible et Docker Compose
-2. Adopter Git et les pratiques DevOps pour tous mes projets futurs
-3. Intégrer la philosophie "Infrastructure as Code" dès la conception
-
-**Note importante** : Le dépôt Git [Infra_ansible_dockercompose](https://forgejo.tellserv.fr/Tellsanguis/Infra_ansible_dockercompose) a été créé **après coup** pour présenter le travail réalisé. Dans la pratique initiale, Git, les tests automatisés et la CI/CD n'étaient pas utilisés, faute de connaissances à l'époque.
-
-Le versionnement Git est maintenant en place pour cette infrastructure, mais l'architecture elle-même reste limitée (voir ci-dessous).
-
-### Limitations techniques de l'architecture
-
-- **Scalabilité limitée** : Infrastructure monomachine sans possibilité de distribution de charge
-- **Pas de haute disponibilité** : Point unique de défaillance (SPOF)
-- **Orchestration manuelle** : Certaines tâches nécessitent encore une intervention manuelle
-- **CI/CD absent initialement** : Déploiements manuels via Ansible (pas d'automatisation sur push Git)
-- **Tests limités** : Pas de validation automatique des changements avant déploiement
-
-Ces limitations motivent l'évolution vers Kubernetes (K3S) et une approche Infrastructure as Code complète avec CI/CD (voir section [Futur Homelab](../homelab-futur/index.md)).
+- [Proxmox Backup Server : instances locale et distante](./proxmox-backup-server.md)
+- [OpenWrt](../openwrt/index.md)
+- [Choisir son stockage distribué](/blog/stockage-distribue-proxmox-ha)
