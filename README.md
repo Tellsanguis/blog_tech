@@ -28,7 +28,7 @@ Cette commande génère le contenu statique dans le répertoire `build` et peut 
 
 GitHub (miroir du dépôt Forgejo) construit le site, le teste (`npm test`, à lancer après `npm run build`) puis le publie sur Cloudflare Pages :
 
-- `staging` : aperçu, [staging.blog-tech.pages.dev](https://staging.blog-tech.pages.dev)
+- `staging` : aperçu, [staging.blog-tech-d2f.pages.dev](https://staging.blog-tech-d2f.pages.dev)
 - `main` : production
 
 **Écrire un article** : pousser sur `staging`, relire l'aperçu, puis fusionner `staging` dans `main` depuis Forgejo.
