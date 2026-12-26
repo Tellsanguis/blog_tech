@@ -26,7 +26,14 @@ Cette commande génère le contenu statique dans le répertoire `build` et peut 
 
 ## Déploiement
 
-Le site est automatiquement déployé sur Cloudflare Pages lors d'un push sur la branche `main`.
+GitHub (miroir du dépôt Forgejo) construit le site, le teste (`npm test`, à lancer après `npm run build`) puis le publie sur Cloudflare Pages :
+
+- `staging` : aperçu, [staging.blog-tech.pages.dev](https://staging.blog-tech.pages.dev)
+- `main` : production
+
+**Écrire un article** : pousser sur `staging`, relire l'aperçu, puis fusionner `staging` dans `main` depuis Forgejo.
+
+**Mises à jour** : Renovate les propose sur `staging` 3 jours après leur sortie et fusionne seul les mineures et correctifs. Si l'aperçu est vert et que `staging` ne contient que des commits de Renovate, elles passent seules en production ; sinon elles attendent la fusion manuelle. Les majeures sont toujours à fusionner à la main.
 
 ## Liens
 

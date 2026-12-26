@@ -15,7 +15,8 @@ module.exports = function (_context, options) {
     name: 'docusaurus-plugin-plausible-custom',
 
     injectHtmlTags() {
-      if (!isProd) {
+      // SANS_STATS : l'aperçu de staging ne compte pas dans les visites
+      if (!isProd || process.env.SANS_STATS) {
         return {};
       }
 

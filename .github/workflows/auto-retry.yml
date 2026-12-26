@@ -18,7 +18,12 @@ jobs:
         if: ${{ github.event.workflow_run.run_attempt < 3 }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          BRANCHE: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
+          # Un commit plus récent est arrivé : relancer l'ancien annulerait sa publication
+          if [ "$(gh api "repos/$REPO/commits/$BRANCHE" --jq .sha)" != "$SHA" ]; then echo "Commit dépassé, pas de relance."; exit 0; fi
           echo "Previous run failed. Attempting rerun #${{ github.event.workflow_run.run_attempt }}..."
           
           # Use 'run rerun' to increment the attempt counter properly

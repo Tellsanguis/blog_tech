@@ -1,0 +1,14 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Tout passe par staging. Le passage de staging à main : scripts/blog-staging.py du dépôt Forgejo",
+  "extends": ["group:monorepos", "group:recommended"],
+  "timezone": "Europe/Paris",
+  "baseBranchPatterns": ["staging"],
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true
+    }
+  ]
+}
