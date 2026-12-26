@@ -6,7 +6,7 @@ tags: [linux, postmortem, systemd, monitoring, dbms, sysctl]
 date: 2026-09-16
 ---
 
-A business database server (proprietary DBMS engine, on Ubuntu 22.04) froze one afternoon during a backup that had been running for months without a single incident. Eight minutes of downtime, no data lost, but I eventually traced the freeze back to a memory saturation event the previous night, through a seemingly completely different mechanism.
+A business database server (proprietary DBMS engine, on Ubuntu 22.04) froze one afternoon during a backup that had been running for months without a single incident. Eight minutes of downtime, no data lost, but I eventually traced the freeze back to a memory saturation event the following night, through a seemingly completely different mechanism.
 
 <p align="center">
   <img src="/img/blog/sgbd-saturation-memoire-postmortem/origine-commune-incidents.svg" alt="Diagram showing the DBMS engine's internal backup job as the common cause behind three symptoms: RAM climbing to 60 GB, local archives piling up, and the NAS backup saturating" width="720" />
@@ -16,11 +16,11 @@ A business database server (proprietary DBMS engine, on Ubuntu 22.04) froze one 
 
 ## The symptom: a server that stops responding to anything
 
-4:30 PM. The hourly backup to the NAS starts as it has 24 times a day for months. Nothing unusual.
+One afternoon, the hourly backup to the NAS starts as it has 24 times a day for months. Nothing unusual.
 
-4:36 PM, the server stops responding. SSH won't connect, monitoring has nothing left to display, application logs stop dead. No error message, no usable trace at the time of the event (just complete silence).
+Six minutes later, the server stops responding. SSH won't connect, monitoring has nothing left to display, application logs stop dead. No error message, no usable trace at the time of the event (just complete silence).
 
-4:42 PM, out of options, I physically restarted the server via the power button. It comes back normally two minutes later, the database restarts, no corruption detected.
+After six minutes without a response, out of options, I physically restarted the server via the power button. It comes back normally two minutes later, the database restarts, no corruption detected.
 
 **Immediate takeaway**: 8 minutes of downtime, zero data loss, and an open question: what could possibly freeze a machine with 62 GB of RAM and an NVMe drive, on a routine operation that had run without issue for months?
 
@@ -53,7 +53,7 @@ vm.dirty_background_ratio = 10
 
 The most instructive part of my investigation: the same backup, with the same volume, ran without a hitch the following morning. Comparing the two runs was more useful to me than examining the failure alone.
 
-| | Incident day, 4:30 PM | Following day, 8:30 AM |
+| | Incident day, afternoon | Following morning |
 |---|---|---|
 | Free memory before the backup | 18.3 GB | 24.9 GB |
 | Memory consumed by the backup | 17.3 GB | 17.1 GB |
@@ -76,29 +76,29 @@ Before concluding, I examined and ruled out four hypotheses, with evidence: the 
 
 ## The deeper cause: a job that rereads the entire database every night
 
-While looking into why the memory margin was so low that day, I traced it back to a phenomenon that had nothing to do with the NAS backup: an **internal** backup job built into the DBMS engine, running every night from 2 AM to 4:06 AM.
+While looking into why the memory margin was so low that day, I traced it back to a phenomenon that had nothing to do with the NAS backup: an **internal** backup job built into the DBMS engine, running every night for about two hours.
 
 The engine's (`dbengine64`) memory behavior is perfectly stable during the day:
 
 ```
-10 PM to midnight, 120 readings at 1-min intervals: stable consumption, 3 MB variation
+Two hours in the evening, 120 readings at 1-min intervals: stable consumption, 3 MB variation
 ```
 
-Then, at exactly 2:55 AM, consumption takes off:
+Then, about an hour after the job starts, consumption takes off:
 
 ```
-02:54    4.7 GB
-02:55    5.3 GB
-02:58   12.4 GB
-03:12   27.8 GB
-03:5x   60.4 GB   ← on a machine with 62.5 GB total
+start     4.7 GB
++1 min    5.3 GB
++4 min   12.4 GB
++18 min  27.8 GB
+~ +1 h   60.4 GB   ← on a machine with 62.5 GB total
 ```
 
 **About 1 GB per minute, for an hour.** This isn't a gradual leak, it's a command: this job rereads the entire 131 GB of database files through the engine, and the engine keeps everything it's read in memory.
 
 The problem is that this memory isn't reclaimable the way a classic disk cache is. The kernel's page cache can be dropped instantly the moment a process needs room: everything it holds already exists elsewhere on disk. The engine's private memory, on the other hand, isn't visible to the kernel as reclaimable cache: the only way for the system to free it is to page it out to swap, page by page (slow, and it blocks everything else while it waits).
 
-That night, swap (8 GB) eventually filled up completely, and the service auto-restarted at 4:17 AM.
+The night after the freeze, swap (8 GB) eventually filled up completely, and the service auto-restarted shortly after the job ended.
 
 ### Three symptoms, one origin
 
@@ -106,9 +106,9 @@ This is where the two incidents, initially handled separately, converge:
 
 | Observed symptom | Origin |
 |---|---|
-| Engine RAM climbs to 60 GB and the service restarts at 4:17 AM | the job rereads 131 GB through its private memory |
+| Engine RAM climbs to 60 GB and the service restarts | the job rereads 131 GB through its private memory |
 | 486 GB used up on local disk | the job writes its archives there, 4 days of history kept |
-| The server freezes on August 12 at 4:36 PM | those 486 GB of archives are seen as "new" data by the external backup, inflating its volume and duration |
+| The server freezes during the external backup | those 486 GB of archives are seen as "new" data by the external backup, inflating its volume and duration |
 
 The disk was 72% full, of which 486 GB were local backups for only 131 GB of live data. In other words, the backup to the NAS was spending most of its time... backing up backups.
 

@@ -6,7 +6,7 @@ tags: [linux, postmortem, systemd, supervision, sgbd, sysctl]
 date: 2026-09-16
 ---
 
-Un serveur de base de données métier (moteur SGBD propriétaire, sous Ubuntu 22.04) s'est figé un après-midi pendant une sauvegarde qui tournait depuis des mois sans le moindre incident. Huit minutes d'indisponibilité, aucune donnée perdue, mais j'ai fini par relier ce blocage à une saturation mémoire survenue la nuit précédente, sur un mécanisme en apparence totalement différent.
+Un serveur de base de données métier (moteur SGBD propriétaire, sous Ubuntu 22.04) s'est figé un après-midi pendant une sauvegarde qui tournait depuis des mois sans le moindre incident. Huit minutes d'indisponibilité, aucune donnée perdue, mais j'ai fini par relier ce blocage à une saturation mémoire survenue la nuit suivante, sur un mécanisme en apparence totalement différent.
 
 <p align="center">
   <img src="/img/blog/sgbd-saturation-memoire-postmortem/origine-commune-incidents.svg" alt="Schéma montrant le job de sauvegarde interne du moteur SGBD comme cause commune à trois symptômes : la RAM qui monte à 60 Go, l'accumulation d'archives locales, et la sauvegarde NAS qui sature" width="720" />
@@ -16,11 +16,11 @@ Un serveur de base de données métier (moteur SGBD propriétaire, sous Ubuntu 2
 
 ## Le symptôme : un serveur qui ne répond plus à rien
 
-16h30. La sauvegarde horaire vers le NAS démarre comme elle le fait 24 fois par jour depuis des mois. Rien d'inhabituel.
+Un après-midi, la sauvegarde horaire vers le NAS démarre comme elle le fait 24 fois par jour depuis des mois. Rien d'inhabituel.
 
-16h36, le serveur cesse de répondre. SSH ne connecte plus, la supervision n'a plus rien à afficher, les logs applicatifs s'arrêtent net. Pas de message d'erreur, pas de trace exploitable au moment des faits (juste un silence complet).
+Six minutes plus tard, le serveur cesse de répondre. SSH ne connecte plus, la supervision n'a plus rien à afficher, les logs applicatifs s'arrêtent net. Pas de message d'erreur, pas de trace exploitable au moment des faits (juste un silence complet).
 
-16h42, faute de mieux, j'ai redémarré le serveur physiquement, via le bouton d'alimentation. Le serveur revient normalement deux minutes plus tard, la base repart, aucune corruption détectée.
+Après six minutes sans réponse, faute de mieux, j'ai redémarré le serveur physiquement, via le bouton d'alimentation. Le serveur revient normalement deux minutes plus tard, la base repart, aucune corruption détectée.
 
 **Bilan immédiat** : 8 minutes d'indisponibilité, zéro perte de données, et une question qui reste ouverte : qu'est-ce qui a bien pu figer une machine avec 62 Go de RAM et un NVMe, sur une opération de routine qui tourne sans problème depuis des mois ?
 
@@ -53,7 +53,7 @@ vm.dirty_background_ratio = 10
 
 Le point le plus instructif de mon enquête : la même sauvegarde, avec le même volume, s'est déroulée sans encombre le lendemain matin. Comparer les deux runs m'a été plus utile que d'examiner l'échec seul.
 
-| | Jour de l'incident, 16h30 | Jour suivant, 8h30 |
+| | Jour de l'incident, après-midi | Lendemain matin |
 |---|---|---|
 | Mémoire libre avant la sauvegarde | 18,3 Go | 24,9 Go |
 | Mémoire consommée par la sauvegarde | 17,3 Go | 17,1 Go |
@@ -76,29 +76,29 @@ Avant de conclure, j'ai examiné et éliminé quatre hypothèses, preuves à l'a
 
 ## La cause plus profonde : un job qui relit toute la base chaque nuit
 
-En cherchant pourquoi la marge mémoire était si basse ce jour-là, j'ai remonté jusqu'à un phénomène qui n'avait rien à voir avec la sauvegarde NAS : un job de sauvegarde **interne** au moteur SGBD, qui tourne chaque nuit de 2h à 4h06.
+En cherchant pourquoi la marge mémoire était si basse ce jour-là, j'ai remonté jusqu'à un phénomène qui n'avait rien à voir avec la sauvegarde NAS : un job de sauvegarde **interne** au moteur SGBD, qui tourne chaque nuit pendant environ deux heures.
 
 Le comportement mémoire du moteur (`dbengine64`) est parfaitement stable en journée :
 
 ```
-22h00 à minuit, 120 relevés à 1 min d'intervalle : consommation stable, variation de 3 Mo
+Deux heures en soirée, 120 relevés à 1 min d'intervalle : consommation stable, variation de 3 Mo
 ```
 
-Puis, à 2h55 précises, la consommation décolle :
+Puis, environ une heure après le début du job, la consommation décolle :
 
 ```
-02h54    4,7 Go
-02h55    5,3 Go
-02h58   12,4 Go
-03h12   27,8 Go
-03h5x   60,4 Go   ← sur une machine qui en compte 62,5
+départ    4,7 Go
++1 min    5,3 Go
++4 min   12,4 Go
++18 min  27,8 Go
+~ +1 h   60,4 Go   ← sur une machine qui en compte 62,5
 ```
 
 **Environ 1 Go par minute, pendant une heure.** Ce n'est pas une fuite progressive, c'est une commande : ce job relit l'intégralité des 131 Go de fichiers de la base à travers le moteur, et le moteur garde en mémoire tout ce qu'il a lu.
 
 Le problème, c'est que cette mémoire n'est pas récupérable de la même façon qu'un cache disque classique. Le cache page du noyau, lui, peut être vidé instantanément dès qu'un processus a besoin de place : tout ce qu'il contient existe déjà ailleurs sur disque. La mémoire privée allouée par le moteur, en revanche, n'est pas visible du noyau comme du cache récupérable : pour en libérer, la seule option du système est de la faire transiter vers le swap, page par page (lent, et ça bloque tout le reste en attendant).
 
-Cette nuit-là, le swap (8 Go) a fini par se remplir entièrement, et le service a redémarré automatiquement à 4h17.
+La nuit qui a suivi le blocage, le swap (8 Go) a fini par se remplir entièrement, et le service a redémarré automatiquement peu après la fin du job.
 
 ### Trois symptômes, une seule origine
 
@@ -106,9 +106,9 @@ C'est là que les deux incidents, traités séparément au départ, se rejoignen
 
 | Symptôme observé | Origine |
 |---|---|
-| La RAM du moteur monte à 60 Go et le service redémarre à 4h17 | le job relit 131 Go à travers sa mémoire privée |
+| La RAM du moteur monte à 60 Go et le service redémarre | le job relit 131 Go à travers sa mémoire privée |
 | 486 Go occupés sur le disque local | le job y écrit ses archives, 4 jours d'historique conservés |
-| Le serveur se fige le 12 août à 16h36 | ces 486 Go d'archives sont vus comme des données "neuves" par la sauvegarde externe, ce qui gonfle son volume et sa durée |
+| Le serveur se fige pendant la sauvegarde externe | ces 486 Go d'archives sont vus comme des données "neuves" par la sauvegarde externe, ce qui gonfle son volume et sa durée |
 
 Le disque était occupé à 72 %, dont 486 Go de sauvegardes locales pour seulement 131 Go de données vives. Autrement dit, la sauvegarde vers le NAS passait l'essentiel de son temps... à sauvegarder des sauvegardes.
 
