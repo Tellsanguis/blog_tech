@@ -6,6 +6,7 @@
   "baseBranchPatterns": ["staging"],
   "minimumReleaseAge": "3 days",
   "platformAutomerge": false,
+  "ignorePaths": ["**/node_modules/**", "static/**", "blog/**", "docs/**", "i18n/**"],
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
