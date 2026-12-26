@@ -5,6 +5,7 @@
   "timezone": "Europe/Paris",
   "baseBranchPatterns": ["staging"],
   "minimumReleaseAge": "3 days",
+  "platformAutomerge": false,
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
