@@ -27,18 +27,10 @@ const config: Config = {
     './plugins/docusaurus-plugin-unified-tags',
     './plugins/docusaurus-plugin-recent-articles',
     './plugins/docusaurus-plugin-rss-aggregator',
-    [
-      './plugins/docusaurus-plugin-plausible-custom',
-      {
-        domain: 'docs.tellserv.fr',
-        scriptSrc: 'https://plausible.tellserv.fr/js/script.js',
-      },
-    ],
     './docusaurus.config.webpack.js',
   ],
 
   title: 'Tellserv Tech Blog',
-  // Umami, en parallèle de Plausible jusqu'à fin janvier 2027. data-domains : ne compte ni l'aperçu de staging ni le développement
   scripts: [{
     src: 'https://umami.tellserv.fr/script.js',
     defer: true,
@@ -51,6 +43,7 @@ const config: Config = {
 
   url: 'https://docs.tellserv.fr',
   baseUrl: '/',
+  trailingSlash: true,
 
   organizationName: 'Tellserv',
   projectName: 'blog_technique',

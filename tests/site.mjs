@@ -31,7 +31,7 @@ try {
   };
   for (const p of PAGES) await voir(p, 'h1, h2');
   await voir(MERMAID, '.docusaurus-mermaid-container svg');
-  await voir('/search?q=proxmox', 'article h2');
+  await voir('/search/?q=proxmox', 'article h2');
 } catch (e) {
   echecs.push(e.message);
 } finally {
