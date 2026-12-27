@@ -38,6 +38,13 @@ const config: Config = {
   ],
 
   title: 'Tellserv Tech Blog',
+  // Umami, en parallèle de Plausible jusqu'à fin janvier 2027. data-domains : ne compte ni l'aperçu de staging ni le développement
+  scripts: [{
+    src: 'https://umami.tellserv.fr/script.js',
+    defer: true,
+    'data-website-id': '481c1346-a343-4f72-81c0-a9f85327c7b8',
+    'data-domains': 'docs.tellserv.fr',
+  }],
   tagline: 'Sysadmin réseau et sécurité pratiquant l\'amélioration continue : du bare-metal à l\'IaC, vers une pratique DevOps/GitOps',
   favicon: 'img/favicon.ico',
 
