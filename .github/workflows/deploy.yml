@@ -39,8 +39,6 @@ jobs:
 
       - name: Build site
         run: npm run build
-        env:
-          SANS_STATS: ${{ github.ref_name != 'main' && '1' || '' }}
 
       - name: Test site
         run: npm test

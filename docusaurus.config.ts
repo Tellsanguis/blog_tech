@@ -27,23 +27,23 @@ const config: Config = {
     './plugins/docusaurus-plugin-unified-tags',
     './plugins/docusaurus-plugin-recent-articles',
     './plugins/docusaurus-plugin-rss-aggregator',
-    [
-      './plugins/docusaurus-plugin-plausible-custom',
-      {
-        domain: 'docs.tellserv.fr',
-        scriptSrc: 'https://plausible.tellserv.fr/js/script.js',
-      },
-    ],
     './docusaurus.config.webpack.js',
   ],
 
   title: 'Tellserv Tech Blog',
+  scripts: [{
+    src: 'https://umami.tellserv.fr/script.js',
+    defer: true,
+    'data-website-id': '481c1346-a343-4f72-81c0-a9f85327c7b8',
+    'data-domains': 'docs.tellserv.fr',
+  }],
   tagline: 'Sysadmin réseau et sécurité pratiquant l\'amélioration continue : du bare-metal à l\'IaC, vers une pratique DevOps/GitOps',
   favicon: 'img/favicon.ico',
 
 
   url: 'https://docs.tellserv.fr',
   baseUrl: '/',
+  trailingSlash: true,
 
   organizationName: 'Tellserv',
   projectName: 'blog_technique',
