@@ -7,6 +7,15 @@
   "minimumReleaseAge": "3 days",
   "platformAutomerge": false,
   "ignorePaths": ["**/node_modules/**", "static/**", "blog/**", "docs/**", "i18n/**"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/deploy\\.yml$/"],
+      "matchStrings": ["wranglerVersion: (?<currentValue>\\S+)"],
+      "depNameTemplate": "wrangler",
+      "datasourceTemplate": "npm"
+    }
+  ],
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
