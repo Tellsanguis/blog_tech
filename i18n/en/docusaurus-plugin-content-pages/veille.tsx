@@ -3,7 +3,7 @@ import Layout from '@theme/Layout';
 import RSSFeedWidget from '@site/src/components/RSSFeedWidget';
 import styles from './veille.module.css';
 
-export default function Veille(): JSX.Element {
+export default function Veille(): React.JSX.Element {
   return (
     <Layout
       title="Tech Watch"

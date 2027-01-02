@@ -23,7 +23,7 @@ interface UnifiedTagsData {
   tagsByLetter: TagsByLetter;
 }
 
-export default function TagsPage(): JSX.Element {
+export default function TagsPage(): React.JSX.Element {
   const pluginData = usePluginData('docusaurus-plugin-unified-tags') as UnifiedTagsData;
 
   if (!pluginData || !pluginData.tagsByLetter) {

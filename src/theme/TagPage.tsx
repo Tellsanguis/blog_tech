@@ -31,7 +31,7 @@ interface TagPageProps {
   tagData: TagData;
 }
 
-export default function TagPage({tagKey, tagData}: TagPageProps): JSX.Element {
+export default function TagPage({tagKey, tagData}: TagPageProps): React.JSX.Element {
   if (!tagData) {
     return (
       <Layout>

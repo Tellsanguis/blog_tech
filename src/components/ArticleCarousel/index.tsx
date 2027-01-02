@@ -26,7 +26,7 @@ interface ArticleCarouselProps {
 export default function ArticleCarousel({
   articles,
   maxVisible = 6
-}: ArticleCarouselProps): JSX.Element {
+}: ArticleCarouselProps): React.JSX.Element | null {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const { i18n } = useDocusaurusContext();
